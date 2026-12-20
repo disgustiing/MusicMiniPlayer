@@ -1,0 +1,21 @@
+{
+  "manifest_version": 2,
+  "name": "MusicMiniPlayer — Яндекс Музыка",
+  "version": "0.1.0",
+  "description": "Управление Яндекс Музыкой из локального MusicMiniPlayer.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "yandex-music@musicminiplayer.local",
+      "data_collection_permissions": { "required": ["none"] }
+    }
+  },
+  "permissions": ["nativeMessaging", "https://music.yandex.ru/*"],
+  "background": { "scripts": ["background.js"] },
+  "content_scripts": [
+    {
+      "matches": ["https://music.yandex.ru/*"],
+      "js": ["player.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

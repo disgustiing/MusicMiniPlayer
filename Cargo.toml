@@ -1,0 +1,11 @@
+[package]
+name = "music-mini-player"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+eframe = "0.38.1"
+winit = "0.30.13"
+global-hotkey = "0.11.0"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"

@@ -20,7 +20,7 @@ fn start_player() -> io::Result<()> {
 
 fn main() -> io::Result<()> {
     let directory = protocol::directory()?;
-    let mut start_attempted = false;
+    let mut had_source = false;
     let mut input = io::stdin().lock();
     let mut output = io::stdout().lock();
     loop {
@@ -38,12 +38,13 @@ fn main() -> io::Result<()> {
         input.read_exact(&mut bytes)?;
         let update: Update = serde_json::from_slice(&bytes)?;
         protocol::publish(&directory.join("state.json"), &bytes)?;
-        if !start_attempted && update.state.is_some() {
-            start_attempted = true;
+        let has_source = update.state.is_some();
+        if has_source && !had_source {
             if let Err(error) = start_player() {
                 eprintln!("Не удалось запустить MusicMiniPlayer: {error}");
             }
         }
+        had_source = has_source;
         let mut pending = fs::read_dir(&directory)?
             .filter_map(Result::ok)
             .map(|entry| entry.path())

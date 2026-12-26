@@ -7,8 +7,41 @@ mod yandex;
 mod yandex_protocol;
 
 use eframe::egui;
+use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS};
+use windows_sys::Win32::System::Threading::CreateMutexW;
+
+struct InstanceGuard(windows_sys::Win32::Foundation::HANDLE);
+
+impl Drop for InstanceGuard {
+    fn drop(&mut self) {
+        unsafe { CloseHandle(self.0) };
+    }
+}
+
+fn single_instance() -> Option<InstanceGuard> {
+    let name: Vec<u16> = "Local\\MusicMiniPlayer_Yandex"
+        .encode_utf16()
+        .chain(Some(0))
+        .collect();
+    let handle = unsafe { CreateMutexW(std::ptr::null(), 0, name.as_ptr()) };
+    if handle.is_null() {
+        eprintln!(
+            "Не удалось создать блокировку MusicMiniPlayer: {}",
+            std::io::Error::last_os_error()
+        );
+        return None;
+    }
+    if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
+        unsafe { CloseHandle(handle) };
+        return None;
+    }
+    Some(InstanceGuard(handle))
+}
 
 fn main() -> eframe::Result {
+    let Some(_instance) = single_instance() else {
+        return Ok(());
+    };
     let cfg = config::load_config();
     let state = config::load_state();
     let (snap_rx, cmd_tx) = media::spawn();

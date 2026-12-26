@@ -6,9 +6,21 @@ mod protocol;
 use protocol::{Command, Update};
 use std::fs;
 use std::io::{self, Read, Write};
+use std::process::{Command as ProcessCommand, Stdio};
+
+fn start_player() -> io::Result<()> {
+    let exe = std::env::current_exe()?.with_file_name("MusicMiniPlayer.exe");
+    ProcessCommand::new(exe)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()?;
+    Ok(())
+}
 
 fn main() -> io::Result<()> {
     let directory = protocol::directory()?;
+    let mut start_attempted = false;
     let mut input = io::stdin().lock();
     let mut output = io::stdout().lock();
     loop {
@@ -26,6 +38,12 @@ fn main() -> io::Result<()> {
         input.read_exact(&mut bytes)?;
         let update: Update = serde_json::from_slice(&bytes)?;
         protocol::publish(&directory.join("state.json"), &bytes)?;
+        if !start_attempted && update.state.is_some() {
+            start_attempted = true;
+            if let Err(error) = start_player() {
+                eprintln!("Не удалось запустить MusicMiniPlayer: {error}");
+            }
+        }
         let mut pending = fs::read_dir(&directory)?
             .filter_map(Result::ok)
             .map(|entry| entry.path())

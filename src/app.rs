@@ -143,7 +143,12 @@ impl eframe::App for MiniPlayerApp {
         // Глобальный хоткей.
         while let Ok(ev) = GlobalHotKeyEvent::receiver().try_recv() {
             if Some(ev.id) == self.hotkey_id && ev.state == HotKeyState::Pressed {
-                self.set_visible(ctx, !self.visible);
+                if ctx.input(|i| i.viewport().minimized.unwrap_or(false)) {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+                } else {
+                    self.set_visible(ctx, !self.visible);
+                }
             }
         }
 
@@ -204,7 +209,7 @@ impl eframe::App for MiniPlayerApp {
 
         // --- тексты ---
         let (title, subtitle, sub_color) = self.texts();
-        let max_w = WIDTH - TEXT_LEFT - 30.0;
+        let max_w = WIDTH - TEXT_LEFT - 70.0;
         let title_galley = truncated(painter, &title, 15.5, max_w);
         painter.galley(
             Pos2::new(TEXT_LEFT, TEXT_TOP),
@@ -289,7 +294,10 @@ impl eframe::App for MiniPlayerApp {
             }
         }
 
-        // --- крестик «выход», появляется при наведении на плашку ---
+        // --- свернуть и закрыть; появляются при наведении на плашку ---
+        let minimize_center = Pos2::new(WIDTH - 43.0, 15.0);
+        let minimize_rect = Rect::from_center_size(minimize_center, Vec2::splat(CLOSE_SIZE));
+        let r_minimize = ui.interact(minimize_rect, Id::unique("btn_minimize"), Sense::click());
         let x_center = Pos2::new(WIDTH - 15.0, 15.0);
         let x_rect = Rect::from_center_size(x_center, Vec2::splat(CLOSE_SIZE));
         let r_close = ui.interact(x_rect, Id::unique("btn_close"), Sense::click());
@@ -297,6 +305,15 @@ impl eframe::App for MiniPlayerApp {
             .input(|i| i.pointer.hover_pos())
             .is_some_and(|p| full.contains(p));
         if pointer_inside || r_close.hovered() {
+            if r_minimize.hovered() {
+                painter.circle_filled(minimize_center, 11.0, with_alpha(Color32::WHITE, 22));
+            }
+            let minimize_color = if r_minimize.hovered() {
+                with_alpha(ICON, 240)
+            } else {
+                with_alpha(ICON, 110)
+            };
+            draw_minimize(painter, minimize_center, minimize_color);
             if r_close.hovered() {
                 painter.circle_filled(x_center, 11.0, with_alpha(Color32::WHITE, 22));
             }
@@ -310,6 +327,8 @@ impl eframe::App for MiniPlayerApp {
 
         if r_close.clicked() {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        } else if r_minimize.clicked() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
         } else if bg.secondary_clicked() {
             self.set_visible(&ctx, false);
         }
@@ -423,5 +442,15 @@ fn draw_close(painter: &egui::Painter, c: Pos2, color: Color32) {
     painter.line_segment(
         [Pos2::new(c.x + s, c.y - s), Pos2::new(c.x - s, c.y + s)],
         stroke,
+    );
+}
+
+fn draw_minimize(painter: &egui::Painter, c: Pos2, color: Color32) {
+    painter.line_segment(
+        [
+            Pos2::new(c.x - 4.2, c.y + 3.0),
+            Pos2::new(c.x + 4.2, c.y + 3.0),
+        ],
+        Stroke::new(1.6, color),
     );
 }

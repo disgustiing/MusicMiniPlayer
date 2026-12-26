@@ -19,7 +19,7 @@ fn main() -> eframe::Result {
         .with_decorations(false)
         .with_resizable(false)
         .with_transparent(true)
-        .with_taskbar(false)
+        .with_taskbar(true)
         .with_visible(!cfg.hide_on_start);
     if cfg.always_on_top {
         viewport = viewport.with_always_on_top();
